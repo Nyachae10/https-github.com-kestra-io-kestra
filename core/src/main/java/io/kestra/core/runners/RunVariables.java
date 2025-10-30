@@ -20,10 +20,7 @@ import lombok.AllArgsConstructor;
 import lombok.With;
 
 import java.security.GeneralSecurityException;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.function.Consumer;
 
 /**
@@ -264,6 +261,23 @@ public final class RunVariables {
                     });
 
                     builder.put("tasks", tasksMap);
+                    // useful for maintaining task run iterations list order for cases we want to retrieve previous values
+                        Map<String, LinkedHashMap<Integer,String>> taskRunsMap = new HashMap<>();
+                        execution.getTaskRunList().forEach(taskRun->{
+
+                            if(taskRun.getIteration() != null && taskRun.getValue() != null) {
+                                LinkedHashMap<Integer, String> innerMap = taskRunsMap.computeIfAbsent(
+                                    taskRun.getTaskId(),
+                                    k -> new LinkedHashMap<>()
+                                );
+
+                                innerMap.put(taskRun.getIteration(),taskRun.getValue());
+                            }
+
+                        });
+
+                        builder.put("iterativeTaskValues", taskRunsMap);
+
                 }
 
                 // Inputs
