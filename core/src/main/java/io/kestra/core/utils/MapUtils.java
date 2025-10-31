@@ -27,7 +27,7 @@ public class MapUtils {
             return a;
         }
 
-        Map<String, Object> result = HashMap.newHashMap(Math.max(a.size(), b.size()));
+        Map<String, Object> result = LinkedHashMap.newLinkedHashMap(Math.max(a.size(), b.size()));
         result.putAll(a);
 
         for (Map.Entry<String, Object> entry : b.entrySet()) {
@@ -158,7 +158,7 @@ public class MapUtils {
      * the <code>map</code> parameter otherwise.
      */
     public static <K, V> Map<K, V> emptyOnNull(Map<K, V> map) {
-        return map == null ? new HashMap<>() : map;
+        return map == null ? new LinkedHashMap<>() : map;
     }
 
     /**

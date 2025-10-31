@@ -937,7 +937,7 @@ public class Execution implements DeletedInterface, TenantInterface {
             .filter(taskRun -> taskRun.getOutputs() != null)
             .collect(Collectors.groupingBy(taskRun -> taskRun.getTaskId()))
             .forEach((taskId, taskRuns) -> {
-                Map<String, Object> taskOutputs = new HashMap<>();
+                Map<String, Object> taskOutputs = new LinkedHashMap<>();
                 for (TaskRun current : taskRuns) {
                     if (!MapUtils.isEmpty(current.getOutputs())) {
                         if (current.getIteration() != null) {
@@ -963,15 +963,17 @@ public class Execution implements DeletedInterface, TenantInterface {
             if (taskRun.getValue() == null) {
                 return taskRun.getOutputs();
             } else {
-                return Map.of(taskRun.getValue(), taskRun.getOutputs());
+                Map<String,Object> map=LinkedHashMap.newLinkedHashMap(1);
+                map.put(taskRun.getValue(),taskRun.getOutputs());
+                return map;
             }
         }
 
-        Map<String, Object> result = HashMap.newHashMap(1);
+        Map<String, Object> result = LinkedHashMap.newLinkedHashMap(1);
         Map<String, Object> current = result;
 
         for (TaskRun t : parents) {
-            HashMap<String, Object> item = HashMap.newHashMap(1);
+            HashMap<String, Object> item = LinkedHashMap.newLinkedHashMap(1);
             current.put(t.getValue(), item);
             current = item;
         }
