@@ -26,7 +26,7 @@
                         @dragover.prevent="dragover"
                         @dragleave.prevent="throttle(removeAllPotentialTabs, 300)"
                         @drop="drop"
-                        @wheel="onWheelTabScroll"
+                        @wheel.passive="onWheelTabScroll"
                         :data-panel-index="panelIndex"
                         :class="{dragover: panel.dragover}"
                         ref="tabContainerRefs"
@@ -197,6 +197,7 @@
 
     import {trackTabOpen, trackTabClose} from "../utils/tabTracking";
     import {Panel, Tab, TabLive} from "../utils/multiPanelTypes";
+    import {usePanelDefaultSize} from "../composables/usePanelDefaultSize";
 
     const {t} = useI18n();
     const {showKeyShortcuts} = useKeyShortcuts();
@@ -448,7 +449,7 @@
         }
     }
 
-    const defaultSize = computed(() => panels.value.length === 0 ? 1 : (panels.value.reduce((acc, panel) => acc + panel.size, 0) / panels.value.length));
+    const defaultSize = usePanelDefaultSize(panels);
 
     function newPanelDrop(_e: DragEvent, direction: "left" | "right") {
         if (!movedTabInfo.value) return;
@@ -634,7 +635,6 @@
 
         const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
         el.scrollLeft += delta;
-        e.preventDefault();
     }
 
     function ensureActiveTabVisible(panelIndex: number, tabId: string){

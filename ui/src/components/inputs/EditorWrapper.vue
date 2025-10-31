@@ -1,17 +1,23 @@
 <template>
     <div class="h-100 d-flex flex-column">
+        <img 
+            v-if="['jpg', 'jpeg', 'png', 'gif', 'webp', 'webm', 'avif'].includes(extension)" 
+            :src="`${apiUrl()}/namespaces/${namespace}/files?path=/${path}`"
+            class="image-preview"
+        >
         <Editor
+            v-else
             id="editorWrapper"
             ref="editorRefElement"
             class="flex-1"
             :modelValue="hasDraft ? draftSource : source"
             :schemaType="flow ? 'flow': undefined"
-            :lang="extension === undefined ? 'yaml' : undefined"
+            :lang="lang"
             :extension="extension"
             :navbar="false"
             :readOnly="flow && flowStore.isReadOnly"
             :creating="isCreating"
-            :path="props.path"
+            :path="path"
             :diffOverviewBar="false"
             @update:model-value="editorUpdate"
             @cursor="updatePluginDocumentation"
@@ -34,10 +40,20 @@
                 <PlaygroundRunTaskButton :taskId="highlightedLines?.taskId" />
             </template>
         </Editor>
-        <Transition name="el-zoom-in-center">
+        <!-- Backdrop overlay -->
+        <Transition name="backdrop-fade">
+            <div 
+                v-if="aiCopilotOpened" 
+                class="ai-copilot-backdrop"
+                @click="closeAiCopilot"
+            />
+        </Transition>
+        
+        <!-- AI Copilot with enhanced animations -->
+        <Transition name="copilot-slide">
             <AiCopilot
                 v-if="aiCopilotOpened"
-                class="position-absolute prompt"
+                class="position-absolute prompt ai-copilot-popup"
                 @close="closeAiCopilot"
                 :flow="editorContent"
                 :conversationId="conversationId"
@@ -68,6 +84,7 @@
 <script setup lang="ts">
     import {computed, onActivated, onMounted, ref, provide, onBeforeUnmount, watch, InjectionKey, inject} from "vue";
     import {useRoute, useRouter} from "vue-router";
+    import {apiUrl} from "override/utils/route";
 
     import {EDITOR_CURSOR_INJECTION_KEY, EDITOR_WRAPPER_INJECTION_KEY} from "../no-code/injectionKeys";
     import {usePluginsStore} from "../../stores/plugins";
@@ -143,14 +160,34 @@
     });
 
     onMounted(() => {
-        loadPluginsHash();
+        if(props.flow){
+            pluginsStore.lazyLoadSchemaType({type: "flow"});
+        }
         loadFile();
+        loadPluginsHash();
         window.addEventListener("keydown", handleGlobalSave);
         window.addEventListener("keydown", toggleAiShortcut);
         if(route.query.ai === "open") {
             draftSource.value = undefined;
             aiCopilotOpened.value = true;
         }
+    });
+
+    const LANGS_WITH_WORKERS_MAP = {
+        yaml: "yaml",
+        yml: "yaml",
+        json: "json",
+        js: "javascript",
+        ts: "typescript",
+        jsx: "javascript",
+        tsx: "typescript",
+    };
+
+    const lang = computed(() => {
+        if (props.extension in LANGS_WITH_WORKERS_MAP) {
+            return LANGS_WITH_WORKERS_MAP[props.extension as keyof typeof LANGS_WITH_WORKERS_MAP];
+        }
+        return undefined;
     });
 
     watch(() => flowStore.openAiCopilot, (newVal) => {
@@ -210,6 +247,9 @@
         if(props.path){
             updateContent?.({path: props.path, content: newValue});
         }
+
+        // only validate and update graph for flow files
+        if(!props.flow) return
         // throttle the trigger of the flow update
         clearTimeout(timeout.value);
         timeout.value = setTimeout(() => {
@@ -341,5 +381,71 @@
         max-width: 700px;
         background-color: var(--ks-background-panel);
         box-shadow: 0 2px 4px 0 var(--ks-card-shadow);
+    }
+
+    // Enhanced AI Copilot animations
+    .ai-copilot-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.4);
+        z-index: 1000;
+    }
+
+    .ai-copilot-popup {
+        z-index: 1001;
+        transform-origin: center bottom;
+    }
+
+    // Backdrop fade transition (faster)
+    .backdrop-fade-enter-active,
+    .backdrop-fade-leave-active {
+        transition: opacity 0.2s ease;
+    }
+
+    .backdrop-fade-enter-from,
+    .backdrop-fade-leave-to {
+        opacity: 0;
+    }
+
+    // Copilot transition (scaleX only, no vertical movement)
+    .copilot-slide-enter-active {
+        transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.15s ease;
+    }
+
+    .copilot-slide-leave-active {
+        transition: transform 0.35s cubic-bezier(0.4, 0.0, 1, 1);
+    }
+
+    .copilot-slide-enter-from {
+        opacity: 0;
+        transform: scaleX(0.85);
+    }
+
+    .copilot-slide-leave-to {
+        transform: scaleX(0.95);
+    }
+
+    // Responsive design
+    @media (max-width: 768px) {
+        .prompt {
+            width: calc(100% - 2rem);
+            left: 1rem;
+            bottom: 5%;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .prompt {
+            width: calc(100% - 1rem);
+            left: 0.5rem;
+            bottom: 2%;
+        }
+    }
+
+    .image-preview {
+        margin: 2rem;
     }
 </style>
