@@ -158,7 +158,7 @@ public class MapUtils {
      * the <code>map</code> parameter otherwise.
      */
     public static <K, V> Map<K, V> emptyOnNull(Map<K, V> map) {
-        return map == null ? new LinkedHashMap<>() : map;
+        return map == null ? new HashMap<>() : map;
     }
 
     /**
