@@ -971,9 +971,7 @@ public class Execution implements DeletedInterface, TenantInterface {
             if (taskRun.getValue() == null) {
                 return taskRun.getOutputs();
             } else {
-                Map<String,Object> map=LinkedHashMap.newLinkedHashMap(1);
-                map.put(taskRun.getValue(),taskRun.getOutputs());
-                return map;
+                return Map.of(taskRun.getValue(),taskRun.getOutputs());
             }
         }
 

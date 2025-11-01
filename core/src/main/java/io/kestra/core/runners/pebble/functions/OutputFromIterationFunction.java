@@ -54,26 +54,26 @@ public class OutputFromIterationFunction implements Function {
 
 
         Map<?, ?> outputs = (Map<?, ?>) context.getVariable("outputs");
-        Map<?, ?> taskPrevIterationOutputsMap = (Map<?, ?>) outputs.get(taskId);
+        Map<?, ?> taskOutputs = (Map<?, ?>) outputs.get(taskId);
         //  output of current or future iterations can't occur in current iteration
-        if (index == taskPrevIterationOutputsMap.size()) {
+        if (index == taskOutputs.size()) {
             throw new PebbleException(null,
                     "The provided index (" + index + ") refers to the current iteration, "
                             + "whose outputs are not yet available at runtime.",
                     lineNumber, self.getName());
         }
-        if (index > taskPrevIterationOutputsMap.size()) {
+        if (index > taskOutputs.size()) {
             throw new PebbleException(null,
                     "The provided index (" + index + ") is out of range. "
                             + "It refers to a future iteration whose outputs do not exist yet. "
-                            + "Maximum valid index is " + (taskPrevIterationOutputsMap.size() - 1) + ".",
+                            + "Maximum valid index is " + (taskOutputs.size() - 1) + ".",
                     lineNumber, self.getName());
         }
 
-       List<?>taskIterationValuesList= taskPrevIterationOutputsMap.keySet().stream().toList();
+       List<?>taskValues= taskOutputs.keySet().stream().toList();
 
-        Object targetValue = taskIterationValuesList.get(index);
-        Map<?, ?> finalOutput = (Map<?, ?>) taskPrevIterationOutputsMap.get(targetValue);
+        Object targetValue = taskValues.get(index);
+        Map<?, ?> finalOutput = (Map<?, ?>) taskOutputs.get(targetValue);
 
         return finalOutput.get("value");
     }
