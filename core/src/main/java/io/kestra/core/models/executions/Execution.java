@@ -932,7 +932,7 @@ public class Execution implements DeletedInterface, TenantInterface {
             taskRun -> taskRun
         ));
 
-        Map<String, Object> result = new HashMap<>();
+        Map<String, Object> result = new LinkedHashMap<>();
         this.taskRunList.stream()
             .filter(taskRun -> taskRun.getOutputs() != null)
             .collect(Collectors.groupingBy(taskRun -> taskRun.getTaskId()))
@@ -947,7 +947,7 @@ public class Execution implements DeletedInterface, TenantInterface {
                             // hashmap to avoid taskOutputs becoming read-only
                             // i.e this happen in nested loopUntil tasks
                             if (merged instanceof Variables) {
-                                merged = new HashMap<>(merged);
+                                merged = new LinkedHashMap<>(merged);
                             }
                             taskOutputs = merged;
                         } else {
