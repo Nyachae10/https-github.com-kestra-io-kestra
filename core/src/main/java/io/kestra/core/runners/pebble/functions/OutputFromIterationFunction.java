@@ -60,7 +60,20 @@ public class OutputFromIterationFunction implements Function {
             }
 
         }
-
+        //  output of current or future iterations can't occur in current iteration
+        if (index == targetOutputs.size()) {
+            throw new PebbleException(null,
+                    "The provided index (" + index + ") refers to the current iteration, "
+                            + "whose outputs are not yet available at runtime.",
+                    lineNumber, self.getName());
+        }
+        if (index > targetOutputs.size()) {
+            throw new PebbleException(null,
+                    "The provided index (" + index + ") is out of range. "
+                            + "It refers to a future iteration whose outputs do not exist yet. "
+                            + "Maximum valid index is " + (targetOutputs.size() - 1) + ".",
+                    lineNumber, self.getName());
+        }
        List<?>taskValues= new ArrayList<>(targetOutputs.keySet());
 
         Object targetValue = taskValues.get(index);
