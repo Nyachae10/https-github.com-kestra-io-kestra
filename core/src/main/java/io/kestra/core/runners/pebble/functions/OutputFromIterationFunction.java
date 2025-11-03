@@ -5,7 +5,7 @@ import io.pebbletemplates.pebble.extension.Function;
 import io.pebbletemplates.pebble.template.EvaluationContext;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -62,7 +62,7 @@ public class OutputFromIterationFunction implements Function {
             throw new PebbleException(null, "The provided index (" + index + ") is out of range. " + "It refers to a future iteration whose outputs do not exist yet. " + "Maximum valid index is " + (taskOutputs.size() - 1) + ".", lineNumber, self.getName());
         }
 
-       List<?>taskValues= new ArrayList(taskOutputs.keySet());
+       List<?>taskValues= new ArrayList<>(taskOutputs.keySet());
 
         Object targetValue = taskValues.get(index);
         Map<?, ?> finalOutput = (Map<?, ?>) taskOutputs.get(targetValue);
