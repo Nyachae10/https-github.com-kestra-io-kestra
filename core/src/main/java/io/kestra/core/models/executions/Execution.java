@@ -932,7 +932,7 @@ public class Execution implements DeletedInterface, TenantInterface {
             taskRun -> taskRun
         ));
 
-        Map<String, Object> result = new LinkedHashMap<>();
+        Map<String, Object> result = new HashMap<>();
         this.taskRunList.stream()
             .filter(taskRun -> taskRun.getOutputs() != null)
             .collect(Collectors.groupingBy(taskRun -> taskRun.getTaskId()))
