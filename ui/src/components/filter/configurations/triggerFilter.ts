@@ -48,23 +48,8 @@ export const useTriggerFilter = (): ComputedRef<FilterConfiguration> => computed
                     },
                     searchable: true
                 },
-                searchable: true
-            },
-            {
-                key: "triggerState",
-                label: t("filter.triggerState.label"),
-                description: t("filter.triggerState.description"),
-                comparators: [
-                    Comparators.EQUALS,
-                    Comparators.NOT_EQUALS
-                ],
-                valueType: "select",
-                 valueProvider: async () => {
-                    const {VALUES} = useValues("triggers");
-                    return VALUES.TRIGGER_STATES;
-                }
-            },
-            {
+            ] : []) as any,
+            ...(route.name !== "flows/update" ? [{
                 key: "flowId",
                 label: t("filter.flowId.label"),
                 description: t("filter.flowId.description"),
@@ -114,6 +99,20 @@ export const useTriggerFilter = (): ComputedRef<FilterConfiguration> => computed
                     Comparators.ENDS_WITH
                 ],
                 valueType: "text",
+            },
+            {
+                key: "triggerState",
+                label: t("filter.triggerState.label"),
+                description: t("filter.triggerState.description"),
+                comparators: [
+                    Comparators.EQUALS,
+                    Comparators.NOT_EQUALS
+                ],
+                valueType: "select",
+                 valueProvider: async () => {
+                    const {VALUES} = useValues("triggers");
+                    return VALUES.TRIGGER_STATES;
+                }
             },
             {
                 key: "workerId",
