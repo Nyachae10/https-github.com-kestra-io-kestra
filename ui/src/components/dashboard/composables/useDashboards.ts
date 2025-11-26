@@ -8,6 +8,8 @@ import {useDashboardStore} from "../../../stores/dashboard";
 import {useI18n} from "vue-i18n";
 
 import {decodeSearchParams} from "../../filter/utils/helpers";
+import {storageKeys} from "../../../utils/constants"
+import {Duration} from "@js-joda/core";
 
 export type Dashboard = {
     id: string;
@@ -100,8 +102,10 @@ import KPI from "../sections/KPI.vue";
 import Markdown from "../sections/Markdown.vue";
 import Pie from "../sections/Pie.vue";
 import Table from "../sections/Table.vue";
-import TimeSeries from "../sections/TimeSeries.vue";
 import {FilterObject} from "../../../utils/filters";
+
+const TimeSeries = ()=> import ( "../sections/TimeSeries.vue");
+
 
 export const TYPES: Record<string, any> = {
     "io.kestra.plugin.core.dashboard.chart.Bar": Bar,
@@ -138,6 +142,10 @@ export function useChartGenerator(props: {chart: Chart; filters: FilterObject[];
     async function generate(id: string, pagination?: { pageNumber: number; pageSize: number }) {
         const filters = props.filters.concat(decodeSearchParams(route.query) ?? []);
         const parameters: Parameters = {...pagination, filters: (filters ?? {})};
+        const execStatistics = localStorage.getItem(storageKeys.EXECUTION_STATISTICS)
+        const {startDate, endDate}  = getStartAndEndDate(execStatistics ?? "PT336H")
+        Object.assign(parameters, {startDate, endDate});
+
 
         if (!props.showDefault) {
             data.value = await dashboardStore.generate(id, props.chart.id, parameters);
@@ -158,4 +166,21 @@ export function useChartGenerator(props: {chart: Chart; filters: FilterObject[];
     });
 
     return {percentageShown, EMPTY_TEXT, data, generate};
+}
+
+
+function getStartAndEndDate(durationStr: string, start: Date = new Date()) {
+  // Parse ISO 8601 duration string like "PT12H"
+  const duration = Duration.parse(durationStr);
+
+  // Convert JS Date -> Instant
+  const startInstant = start.getTime(); // milliseconds since epoch
+
+  // Add duration
+  const endInstant = startInstant + duration.toMillis();
+
+  return {
+    startDate: new Date(startInstant),
+    endDate: new Date(endInstant)
+  };
 }

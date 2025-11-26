@@ -34,6 +34,7 @@ export const storageKeys = {
     AUTO_REFRESH_ENABLED: "autoRefreshEnabled",
     DATE_FORMAT_STORAGE_KEY: "dateFormat",
     TIMEZONE_STORAGE_KEY: "timezone",
+    EXECUTION_STATISTICS:"Execution Statistics",
     SAVED_FILTERS_PREFIX: "saved_filters",
     FILTER_ORDER_PREFIX: "filter-order",
     SCROLL_MEMORY_PREFIX: "scroll",

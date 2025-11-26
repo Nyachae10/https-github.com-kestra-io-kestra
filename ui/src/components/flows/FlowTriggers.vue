@@ -37,9 +37,21 @@
             :label="$t('id')"
         >
             <template #default="scope">
-                <code>
-                    {{ scope.row.id }}
-                </code>
+                <template v-if="showTriggerTooltip">
+                    <el-tooltip>
+                        <template #content>
+                            <TimeSeriesChart :flowId="scope.row.flowId" :namespace="scope.row.namespace" />
+                        </template>
+                        <code>
+                            {{ scope.row.id }}
+                        </code>
+                    </el-tooltip>
+                </template>
+                <template v-else>
+                    <code>
+                        {{ scope.row.id }}
+                    </code>
+                </template>
             </template>
         </el-table-column>
 
@@ -310,6 +322,7 @@
 
     import {useTableColumns} from "../../composables/useTableColumns";
     import {useTriggerFilter} from "../filter/configurations";
+    import TimeSeriesChart from "../charts/TimeSeriesChart.vue";
 
     const triggerFilter = useTriggerFilter();
 
@@ -414,6 +427,12 @@
     const cleanBackfill = computed(() => {
         return {...backfill.value, labels: backfill.value.labels?.filter((label: any) => label.key && label.value)}
     });
+
+
+    const showTriggerTooltip = computed(()=>{
+        const store = useTriggerStore()                
+        return store.showTriggerTooltip
+    })
 
     const checkBackfill = computed(() => {
         if (!backfill.value.start) {

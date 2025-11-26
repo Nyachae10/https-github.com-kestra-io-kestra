@@ -1,7 +1,7 @@
 <template>
     <TopNavBar v-if="topbar" :title="routeInfo.title">
         <template #additional-right>
-            <ul class="header-actions-list">
+            <ul>
                 <li>
                     <el-button :icon="Upload" @click="file?.click()">
                         {{ t("import") }}
@@ -53,7 +53,6 @@
                             refresh: {shown: true, callback: refresh}
                         }"
                         @update-properties="updateDisplayColumns"
-                        :defaultScope="!route.name?.toString().startsWith('namespaces/')"
                     />
                 </template>
 
@@ -203,12 +202,7 @@
                                     className="row-graph"
                                 >
                                     <template #default="scope">
-                                        <TimeSeries
-                                            :chart="mappedChart(scope.row.id, scope.row.namespace)"
-                                            :filters="chartFilters()"
-                                            showDefault
-                                            short
-                                        />
+                                        <TimeSeriesChart :flowId="scope.row.id" :namespace="scope.row.namespace" />
                                     </template>
                                 </el-table-column>
 
@@ -250,12 +244,10 @@
 
 
 <script setup lang="ts">
-    import {ref, computed, useTemplateRef} from "vue";
-    import {useRoute} from "vue-router";
+    import {ref, computed, onMounted, useTemplateRef} from "vue";
+    import {useRoute, useRouter} from "vue-router";
     import {useI18n} from "vue-i18n";
     import _merge from "lodash/merge";
-    import * as FILTERS from "../../utils/filters";
-    import * as YAML_UTILS from "@kestra-io/ui-libs/flow-yaml-utils";
     import {useFlowFilter} from "../filter/configurations";
 
     import Plus from "vue-material-design-icons/Plus.vue";
@@ -278,22 +270,24 @@
     import SelectTable from "../layout/SelectTable.vue";
     import KSFilter from "../filter/components/KSFilter.vue";
     import MarkdownTooltip from "../layout/MarkdownTooltip.vue";
-    import TimeSeries from "../dashboard/sections/TimeSeries.vue";
     import TopNavBar from "../../components/layout/TopNavBar.vue";
 
     import action from "../../models/action";
     import permission from "../../models/permission";
 
     import {useToast} from "../../utils/toast";
+    import {defaultNamespace} from "../../composables/useNamespaces";
 
     import {useFlowStore} from "../../stores/flow";
     import {useAuthStore} from "override/stores/auth";
-    import {useMiscStore} from "override/stores/misc";
     import {useExecutionsStore} from "../../stores/executions";
 
     import {useTableColumns} from "../../composables/useTableColumns";
     import {DataTableRef, useDataTableActions} from "../../composables/useDataTableActions";
     import {useSelectTableActions} from "../../composables/useSelectTableActions";
+    import * as FILTERS from "../../utils/filters";
+    import TimeSeriesChart from "../charts/TimeSeriesChart.vue";
+
 
     const props = withDefaults(defineProps<{
         topbar?: boolean;
@@ -308,9 +302,9 @@
     const flowStore = useFlowStore();
     const authStore = useAuthStore();
     const executionsStore = useExecutionsStore();
-    const miscStore = useMiscStore();
 
     const route = useRoute();
+    const router = useRouter();
 
     const {t} = useI18n();
     const toast = useToast()
@@ -436,59 +430,6 @@
     });
 
     const selectionIds = computed(() => selection.value.map((flow) => ({id: flow.id, namespace: flow.namespace})));
-
-    interface ChartDefinition {
-        id: string;
-        type: string;
-        chartOptions: {
-            displayName: string;
-            description: string;
-            legend: {enabled: boolean};
-            column: string;
-            colorByColumn: string;
-            width: number;
-        };
-        data: {
-            type: string;
-            columns: {
-                date: {field: string; displayName: string};
-                state: {field: string};
-                total: {displayName: string; agg: string};
-                duration: {field: string; displayName: string; agg: string};
-            };
-            where: {field: string; type: string; value: string}[];
-        };
-        content?: string;
-    }
-
-    // Chart definition for mappedChart
-    const CHART_DEFINITION: ChartDefinition = {
-        id: "total_executions_timeseries",
-        type: "io.kestra.plugin.core.dashboard.chart.TimeSeries",
-        chartOptions: {
-            displayName: "Total Executions",
-            description: "Executions duration and count per date",
-            legend: {enabled: false},
-            column: "date",
-            colorByColumn: "state",
-            width: 12,
-        },
-        data: {
-            type: "io.kestra.plugin.core.dashboard.data.Executions",
-            columns: {
-                date: {field: "START_DATE", displayName: "Date"},
-                state: {field: "STATE"},
-                total: {displayName: "Executions", agg: "COUNT"},
-                duration: {field: "DURATION", displayName: "Duration", agg: "SUM"},
-            },
-            where: [
-                {field: "NAMESPACE", type: "EQUAL_TO", value: "${namespace}"},
-                {field: "FLOW_ID", type: "EQUAL_TO", value: "${flow_id}"},
-            ],
-        },
-    };
-    CHART_DEFINITION.content = YAML_UTILS.stringify(CHART_DEFINITION);
-
 
 
     function updateDisplayColumns(newColumns: string[]) {
@@ -617,20 +558,24 @@
         return row && row.row && row.row.disabled ? "disabled" : "";
     }
 
-    function mappedChart(id: string, namespace: string) {
-        let MAPPED_CHARTS = JSON.parse(JSON.stringify(CHART_DEFINITION));
-        MAPPED_CHARTS.content = MAPPED_CHARTS.content.replace("${namespace}", namespace).replace("${flow_id}", id);
-        return MAPPED_CHARTS;
-    }
+    onMounted(() => {
+        const query = {...route.query};
+        const queryKeys = Object.keys(query);
+        let queryHasChanged = false;
 
-    function chartFilters() {
-        const DEFAULT_DURATION = miscStore.configs?.chartDefaultDuration ?? "P30D";
-        return [{
-            field: "timeRange",
-            value: DEFAULT_DURATION,
-            operation: "EQUALS"
-        }];
-    }
+        if (props.namespace === undefined && defaultNamespace() && !queryKeys.some(key => key.startsWith("filters[namespace]"))) {
+            query["filters[namespace][PREFIX]"] = defaultNamespace();
+            queryHasChanged = true;
+        }
+
+        if (!queryKeys.some(key => key.startsWith("filters[scope]"))) {
+            query["filters[scope][EQUALS]"] = "USER";
+            queryHasChanged = true;
+        }
+
+        if (queryHasChanged) router.replace({query});
+    });
+
 </script>
 
 <style scoped lang="scss">
@@ -657,17 +602,5 @@
 
 :deep(.flows-table) .el-scrollbar__thumb {
     background-color: var(--ks-border-active) !important;
-}
-.header-actions-list {
-    display: flex;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    gap: 0.5rem;
-
-    @media (max-width: 570px) {
-        flex-direction: column;
-        align-items: flex-end;
-    }
 }
 </style>
