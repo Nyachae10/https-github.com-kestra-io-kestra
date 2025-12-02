@@ -1,6 +1,7 @@
 import path from "path";
 import {defineConfig} from "vite";
 import vue from "@vitejs/plugin-vue";
+import {federation} from "@module-federation/vite";
 
 import {commit} from "./plugins/commit"
 import {codecovVitePlugin} from "@codecov/vite-plugin";
@@ -14,24 +15,6 @@ export default defineConfig({
                 "https://fonts.googleapis.com",
                 "https://fonts.gstatic.com"
             ],
-            output: {
-                advancedChunks: {
-                    groups: [
-                        {
-                            test: /src\/components\/dashboard/i,
-                            name: "dashboard",
-                        },
-                        {
-                            test: /src\/components\/flows/i,
-                            name: "flows",
-                        },
-                        {
-                            test: /(shiki\/langs)|(src\/utils\/markdownDeps)/,
-                            name: "markdownDeps",
-                        },
-                    ],
-                }
-            }
         }
     },
     server: {
@@ -54,6 +37,16 @@ export default defineConfig({
         },
     },
     plugins: [
+        federation({
+            name: "host",
+            shared: {
+                vue: { 
+                    singleton: true, 
+                    eager: true,
+                    requiredVersion: "^3"
+                }
+            }
+        }),
         vue({
             template: {
                 compilerOptions: {
