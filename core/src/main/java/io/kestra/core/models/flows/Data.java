@@ -30,11 +30,13 @@ public interface Data {
     String getDisplayName();
 
     @SuppressWarnings("unchecked")
-    default ConstraintViolationException toConstraintViolationException(String message, Object value) {
+    default ConstraintViolationException toConstraintViolationException(String message, Object value,  Exception e) {
         Class<Data> cls = (Class<Data>) this.getClass();
-
+        String exceptionPattern = (e instanceof IllegalArgumentException)
+            ? "Invalid " + (this instanceof Output ? "output" : "input") + " for `" + getId() + "`, " + message
+            : message;
         return ManualConstraintViolation.toConstraintViolationException(
-            message,
+            exceptionPattern,
             this,
             cls,
             this.getId(),

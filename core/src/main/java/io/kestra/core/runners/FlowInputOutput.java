@@ -337,7 +337,7 @@ public class FlowInputOutput {
             // validate and parse input value
             if (value == null) {
                 if (input.getRequired()) {
-                    resolvable.resolveWithError(input.toConstraintViolationException("missing required input", null));
+                    resolvable.resolveWithError(input.toConstraintViolationException("missing required input", null, null));
                 } else {
                     resolvable.resolveWithValue(null);
                 }
@@ -348,15 +348,15 @@ public class FlowInputOutput {
                     parsedInput.ifPresent(typed -> resolvable.resolveWithValue(typed.getValue()));
                 } catch (ConstraintViolationException e) {
                     ConstraintViolationException exception = e.getConstraintViolations().size() == 1 ?
-                        input.toConstraintViolationException(List.copyOf(e.getConstraintViolations()).getFirst().getMessage(), value) :
-                        input.toConstraintViolationException(e.getMessage(), value);
+                        input.toConstraintViolationException(List.copyOf(e.getConstraintViolations()).getFirst().getMessage(), value, e) :
+                        input.toConstraintViolationException(e.getMessage(), value, e);
                     resolvable.resolveWithError(exception);
                 }
             }
         } catch (ConstraintViolationException e) {
             resolvable.resolveWithError(e);
         } catch (Exception e) {
-            ConstraintViolationException exception = input.toConstraintViolationException(e instanceof IllegalArgumentException ? e.getMessage() : e.toString(), resolvable.get().value());
+            ConstraintViolationException exception = input.toConstraintViolationException(e instanceof IllegalArgumentException ? e.getMessage() : e.toString(), resolvable.get().value(), e);
             resolvable.resolveWithError(exception);
         }
 
@@ -446,7 +446,7 @@ public class FlowInputOutput {
                             return entry;
                         });
                 } catch (Exception e) {
-                    throw output.toConstraintViolationException(e.getMessage(), current);
+                    throw output.toConstraintViolationException(e.getMessage(), current, e);
                 }
             })
             .filter(Optional::isPresent)
@@ -509,7 +509,7 @@ public class FlowInputOutput {
                     if (matcher.matches()) {
                         yield current.toString();
                     } else {
-                        throw new IllegalArgumentException("Expected `URI` but received `" + current + "`");
+                        throw new IllegalArgumentException("Expected input of type `URI` but received `" + current + "`");
                     }
                 }
                 case ARRAY, MULTISELECT -> {
@@ -539,7 +539,7 @@ public class FlowInputOutput {
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Throwable e) {
-            throw new Exception("` errors:\n```\n" + e.getMessage() + "\n```");
+            throw new Exception(" errors:\n```\n" + e.getMessage() + "\n```");
         }
     }
 
