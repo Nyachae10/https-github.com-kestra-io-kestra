@@ -32,7 +32,7 @@ public interface Data {
     @SuppressWarnings("unchecked")
     default ConstraintViolationException toConstraintViolationException(String message, Object value,  Exception e) {
         Class<Data> cls = (Class<Data>) this.getClass();
-        String exceptionPattern = (e instanceof IllegalArgumentException)
+        String exceptionPattern = (e instanceof IllegalArgumentException || e instanceof ConstraintViolationException)
             ? "Invalid " + (this instanceof Output ? "output" : "input") + " for `" + getId() + "`, " + message
             : message;
         return ManualConstraintViolation.toConstraintViolationException(
