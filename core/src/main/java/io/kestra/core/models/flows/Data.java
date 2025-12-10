@@ -34,7 +34,7 @@ public interface Data {
         Class<Data> cls = (Class<Data>) this.getClass();
 
         return ManualConstraintViolation.toConstraintViolationException(
-            "Invalid " + (this instanceof Output ? "output" : "input") + " for `" + getId() + "`, " + message,
+            message,
             this,
             cls,
             this.getId(),
