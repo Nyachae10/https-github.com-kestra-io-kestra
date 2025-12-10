@@ -509,7 +509,7 @@ public class FlowInputOutput {
                     if (matcher.matches()) {
                         yield current.toString();
                     } else {
-                        throw new IllegalArgumentException("Expected input of type `URI` but received `" + current + "`");
+                        throw new IllegalArgumentException("Expected input of type `URI`");
                     }
                 }
                 case ARRAY, MULTISELECT -> {
