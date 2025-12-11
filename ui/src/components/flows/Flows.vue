@@ -176,20 +176,13 @@
                                     :label="t('last execution date')"
                                 >
                                     <template #default="scope">
-                                        <router-link
-                                            v-if="lastExecutionByFlowReady && getLastExecution(scope.row)"
-                                            :to="{
-                                                name: 'executions/update',
-                                                params: {
-                                                    namespace: scope.row.namespace,
-                                                    flowId: scope.row.id,
-                                                    id: getLastExecution(scope.row).id
-                                                }
-                                            }"
-                                            class="table-link"
-                                        >
-                                            <DateAgo :date="getLastExecution(scope.row)?.startDate" inverted />
-                                        </router-link>
+                                        <DateAgo
+                                            v-if="lastExecutionByFlowReady"
+                                            :inverted="true"
+                                            :date="getLastExecution(scope.row)
+                                                ?.startDate
+                                            "
+                                        />
                                     </template>
                                 </el-table-column>
 
@@ -200,22 +193,10 @@
                                 >
                                     <template #default="scope">
                                         <div
-                                            v-if="lastExecutionByFlowReady && getLastExecution(scope.row)"
+                                            v-if="lastExecutionByFlowReady && getLastExecution(scope.row)?.status"
                                             class="d-flex justify-content-between align-items-center"
                                         >
-                                            <router-link
-                                                :to="{
-                                                    name: 'executions/update',
-                                                    params: {
-                                                        namespace: scope.row.namespace,
-                                                        flowId: scope.row.id,
-                                                        id: getLastExecution(scope.row).id
-                                                    }
-                                                }"
-                                                class="table-link"
-                                            >
-                                                <Status :status="getLastExecution(scope.row).status" size="small" />
-                                            </router-link>
+                                            <Status :status="getLastExecution(scope.row)?.status" size="small" />
                                         </div>
                                     </template>
                                 </el-table-column>
@@ -232,8 +213,6 @@
                                             :filters="chartFilters()"
                                             showDefault
                                             short
-                                            :flow="scope.row.id"
-                                            :namespace="scope.row.namespace"
                                         />
                                     </template>
                                 </el-table-column>
@@ -251,19 +230,28 @@
 
                             <el-table-column columnKey="action" className="row-action" :label="t('actions')">
                                 <template #default="scope">
-                                    <router-link
-                                        :to="{
-                                            name: 'flows/update',
-                                            params: {
-                                                namespace: scope.row.namespace,
-                                                id: scope.row.id,
-                                            },
-                                        }"
-                                    >
-                                        <Kicon :tooltip="t('details')" placement="left">
-                                            <TextSearch />
+                                    <div class="action-buttons">
+                                        <Kicon
+                                            :tooltip="t('execute')"
+                                            placement="left"
+                                            @click="openExecuteModal(scope.row)"
+                                        >
+                                            <Play />
                                         </Kicon>
-                                    </router-link>
+                                        <router-link
+                                            :to="{
+                                                name: 'flows/update',
+                                                params: {
+                                                    namespace: scope.row.namespace,
+                                                    id: scope.row.id,
+                                                },
+                                            }"
+                                        >
+                                            <Kicon :tooltip="t('details')" placement="left">
+                                                <TextSearch />
+                                            </Kicon>
+                                        </router-link>
+                                    </div>
                                 </template>
                             </el-table-column>
                         </template>
@@ -271,6 +259,19 @@
                 </template>
             </DataTable>
         </div>
+        <el-dialog v-model="showRunModal" destroyOnClose :appendToBody="true" width="70%">
+            <template #header>
+                <span v-if="selectedFlow">{{ selectedFlow.namespace }}.{{ selectedFlow.id }}</span>
+            </template>
+
+            <FlowRun v-if="showRunModal && executionsStore.flow" :redirect="false" />
+
+            <template #footer>
+                <el-button @click="showRunModal = false">
+                    {{ t('close') }}
+                </el-button>
+            </template>
+        </el-dialog>
     </section>
 </template>
 
@@ -292,6 +293,7 @@
     import TextBoxSearch from "vue-material-design-icons/TextBoxSearch.vue";
     import FileDocumentCheckOutline from "vue-material-design-icons/FileDocumentCheckOutline.vue";
     import FileDocumentRemoveOutline from "vue-material-design-icons/FileDocumentRemoveOutline.vue";
+    import Play from "vue-material-design-icons/Play.vue";
 
     import Kicon from "../Kicon.vue";
     import {Status} from "@kestra-io/ui-libs";
@@ -301,6 +303,7 @@
     import DataTable from "../layout/DataTable.vue";
     import BulkSelect from "../layout/BulkSelect.vue";
     //@ts-expect-error no declaration file
+    import FlowRun from "./FlowRun.vue";
     import SelectTable from "../layout/SelectTable.vue";
     import KSFilter from "../filter/components/KSFilter.vue";
     import MarkdownTooltip from "../layout/MarkdownTooltip.vue";
@@ -346,6 +349,9 @@
     const lastExecutionByFlowReady = ref(false);
     const latestExecutions = ref<any[]>([]);
     const file = ref<HTMLInputElement | null>(null);
+
+    const showRunModal = ref(false);
+    const selectedFlow = ref<any | null>(null);
 
     const optionalColumns = ref([
         {
@@ -666,6 +672,12 @@
         }];
     }
 
+    async function openExecuteModal(row: any) {
+        selectedFlow.value = row;
+        executionsStore.flow = row;
+        showRunModal.value = true;
+    }
+
     async function exportFlowsAsStream() {
         await flowStore.exportFlowAsCSV(
             route.query
@@ -710,16 +722,9 @@
         align-items: flex-end;
     }
 }
-
-.table-link {
-    cursor: pointer;
-
-    & :deep(button) {
-        cursor: pointer !important;
-    }
-
-    &:hover {
-        text-decoration: none;
-    }
+.action-buttons {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
 }
 </style>
