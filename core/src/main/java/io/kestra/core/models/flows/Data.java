@@ -1,7 +1,5 @@
 package io.kestra.core.models.flows;
 
-import io.kestra.core.models.validations.ManualConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
 
 /**
  * Interface for defining an identifiable and typed data.
@@ -29,18 +27,4 @@ public interface Data {
      */
     String getDisplayName();
 
-    @SuppressWarnings("unchecked")
-    default ConstraintViolationException toConstraintViolationException(String message, Object value,  Exception e) {
-        Class<Data> cls = (Class<Data>) this.getClass();
-        String exceptionPattern = (e instanceof IllegalArgumentException || e instanceof ConstraintViolationException)
-            ?  "Invalid " + (this instanceof Output ? "output" : "input") + " for `" + getId() + "`, " + message + ", but received `" + value + "`"
-            : message;
-        return ManualConstraintViolation.toConstraintViolationException(
-            exceptionPattern,
-            this,
-            cls,
-            this.getId(),
-            value
-        );
-    }
 }
