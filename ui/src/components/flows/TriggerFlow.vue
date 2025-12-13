@@ -152,12 +152,15 @@
                 }
             },
             async toggleModal(newValue) {
-                if (newValue === undefined) {
-                    newValue = !this.isOpen;
-                }
+                if (newValue === undefined) newValue = !this.isOpen;
                 if (newValue && this.flowId && this.namespace) {
-                    // wait for flow to be set before opening the dialog
-                    await this.loadDefinition();
+                    if (!this.executionsStore.flow || this.executionsStore.flow.id !== this.flowId) {
+                        await this.executionsStore.loadFlowForExecution({
+                            flowId: this.flowId,
+                            namespace: this.namespace,
+                            store: true
+                        });
+                    }
                 }
                 this.isOpen = newValue;
             },
@@ -173,6 +176,7 @@
                     namespace: this.namespace,
                     store: true
                 });
+                await this.$nextTick(); 
             },
             reset() {
                 this.isOpen = false;
