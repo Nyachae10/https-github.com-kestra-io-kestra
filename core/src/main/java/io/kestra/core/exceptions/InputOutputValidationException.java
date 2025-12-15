@@ -12,12 +12,12 @@ public class InputOutputValidationException extends KestraRuntimeException {
         super(message);
     }
     public static InputOutputValidationException of( String message, Input<?> input){
-        String inputOutputMessage = "Invalid value for input" + " `" + input.getId() + "`. Cause: " + message;
-        return new InputOutputValidationException(inputOutputMessage);
+        String inputMessage = "Invalid value for input" + " `" + input.getId() + "`. Cause: " + message;
+        return new InputOutputValidationException(inputMessage);
     }
     public static InputOutputValidationException of( String message, Output output){
-        String inputOutputMessage = "Invalid value for output" + " `" + output.getId() + "`. Cause: " + message;
-        return new InputOutputValidationException(inputOutputMessage);
+        String outputMessage = "Invalid value for output" + " `" + output.getId() + "`. Cause: " + message;
+        return new InputOutputValidationException(outputMessage);
     }
     public static InputOutputValidationException of(String message){
         return new InputOutputValidationException(message);
