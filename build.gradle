@@ -312,7 +312,6 @@ subprojects {subProj ->
             useJUnitPlatform {
                 includeTags 'flaky'
             }
-            ignoreFailures = true
 
             reports {
                 junitXml.required = true
@@ -322,6 +321,8 @@ subprojects {subProj ->
                 junitXml.outputLocation = layout.buildDirectory.dir("test-results/flakyTest")
             }
             commonTestConfig(t)
+            // Ensure flaky tests run after integration tests, even when Gradle is run with --parallel
+            mustRunAfter(tasks.named('integrationTest'))
         }
 
         // Unit test task (default)
