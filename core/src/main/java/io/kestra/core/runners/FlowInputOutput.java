@@ -211,10 +211,7 @@ public class FlowInputOutput {
             .map(it -> {
                 //TODO check to return all exception at-once.
                 if (it.exceptions() != null && !it.exceptions().isEmpty()) {
-                    String combinedMessage = it.exceptions().stream()
-                        .map(InputOutputValidationException::getMessage)
-                        .collect(Collectors.joining("\n"));
-                    throw new InputOutputValidationException(combinedMessage);
+                    throw  InputOutputValidationException.merge(it.exceptions());
                 }
                 return new AbstractMap.SimpleEntry<>(it.input().getId(), it.value());
             })

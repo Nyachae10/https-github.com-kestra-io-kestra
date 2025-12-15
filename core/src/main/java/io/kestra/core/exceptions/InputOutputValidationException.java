@@ -4,6 +4,10 @@ import io.kestra.core.models.flows.Data;
 import io.kestra.core.models.flows.Input;
 import io.kestra.core.models.flows.Output;
 
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 /**
  * Exception that can be thrown when Inputs/Outputs have validation problems.
  */
@@ -23,5 +27,11 @@ public class InputOutputValidationException extends KestraRuntimeException {
         return new InputOutputValidationException(message);
     }
 
+    public static InputOutputValidationException merge(Set<InputOutputValidationException> exceptions){
+        String combinedMessage = exceptions.stream()
+                .map(InputOutputValidationException::getMessage)
+                .collect(Collectors.joining("\n"));
+        throw new InputOutputValidationException(combinedMessage);
+    }
 
 }
