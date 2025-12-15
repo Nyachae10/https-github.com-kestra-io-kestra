@@ -77,9 +77,9 @@
                                                 class="p-2"
                                             />
                                         </el-tooltip>
-                                        <el-button v-else-if="userCanCreate" type="primary" size="default" @click.prevent.stop="blueprintToEditor(blueprint.id)">
-                                            {{ $t('use') }}
-                                        </el-button>
+                                        <!--                                        <el-button v-else-if="userCanCreate" type="primary" size="default" @click.prevent.stop="blueprintToEditor(blueprint.id)">-->
+                                        <!--                                            {{ $t('use') }} TODO need to use <UseBlueprintTemplateModal> to work with EE Template Blueprints-->
+                                        <!--                                        </el-button>-->
                                     </div>
                                 </div>
                             </div>

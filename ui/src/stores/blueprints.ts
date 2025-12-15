@@ -36,11 +36,11 @@ export interface FlowBlueprint {
     id: string,
     title: string,
     description: string,
-    includedTasks: string[],
-    tags: string[],
+    includedTasks?: string[],
+    tags?: string[],
     source: string,
-    publishedAt: string,
-    template: {
+    publishedAt?: string,
+    template?: {
         source:string,
         templateArguments: Record<string, TemplateArgument>
     }
