@@ -264,7 +264,7 @@
                 <span v-if="selectedFlow">{{ selectedFlow.namespace }}.{{ selectedFlow.id }}</span>
             </template>
 
-            <FlowRun v-if="showRunModal && executionsStore.flow" :redirect="false" />
+            <FlowRun v-if="showRunModal && executionsStore.flow" :redirect="false" @execution-trigger="showRunModal = false" />
 
             <template #footer>
                 <el-button @click="showRunModal = false">
