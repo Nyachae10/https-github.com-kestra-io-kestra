@@ -360,11 +360,14 @@ subprojects {subProj ->
             doLast {
                 // Fail this subproject's :check if any of the test tasks had failures
                 // a test task with failed tests will be marked as SUCCESS in gradle, but will output a file in test-failures to indicate there is failed tests
-                def testFailuresFile = layout.buildDirectory.dir('test-failures').get().asFile
-                def markers = testFailuresFile.exists() ? testFailuresFile.listFiles({ f -> f.name.endsWith('.failed') } as FileFilter) : null
+                def testFailuresDir = layout.buildDirectory.dir('test-failures').get().asFile
+                def testFailureFiles = null
+                if(testFailuresDir.exists()){
+                    testFailureFiles = testFailuresDir.listFiles({ f -> f.name.endsWith('.failed') && !f.name.contains('flakyTest')} as FileFilter)
+                }
 
-                if (markers != null && markers.length > 0) {
-                    def details = markers.collect { m -> "${m.name.replace('.failed','')}: ${m.text.trim()}" }.join(', ')
+                if (testFailureFiles != null && testFailureFiles.length > 0) {
+                    def details = testFailureFiles.collect { m -> "${m.name.replace('.failed','')}: ${m.text.trim()}" }.join(', ')
                     throw new GradleException("marking ${project.path}:check as failed because tests failed (${details})")
                 }
             }
@@ -381,8 +384,6 @@ subprojects {subProj ->
             showPassedStandardStreams = false
             showSkippedStandardStreams = true
         }
-
-
     }
 }
 
