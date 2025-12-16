@@ -399,10 +399,7 @@ public class Schedule extends AbstractTrigger implements Schedulable, TriggerOut
         // control conditions
         if (this.getConditions() != null) {
             try {
-                boolean conditionResults = this.validateScheduleCondition(conditionContext);
-                if (!conditionResults) {
-                    return Optional.empty();
-                }
+                this.validateScheduleCondition(conditionContext);
             } catch(InternalException ie) {
                 // validate schedule condition can fail to render variables
                 // in this case, we return a failed execution so the trigger is not evaluated each second
@@ -536,10 +533,10 @@ public class Schedule extends AbstractTrigger implements Schedulable, TriggerOut
         Output.OutputBuilder<?, ?> outputBuilder = Output.builder()
             .date(output.getDate());
 
-        this.truePreviousNextDateWithCondition(executionTime, conditionContext, output.getDate(), true)
+        this.truePreviousNextDateWithCondition(executionTime, conditionContext, ZonedDateTime.from(output.getDate()), true)
             .ifPresent(outputBuilder::next);
 
-        this.truePreviousNextDateWithCondition(executionTime, conditionContext, output.getDate(), false)
+        this.truePreviousNextDateWithCondition(executionTime, conditionContext, ZonedDateTime.from(output.getDate()), false)
             .ifPresent(outputBuilder::previous);
 
         return outputBuilder.build();
@@ -568,12 +565,23 @@ public class Schedule extends AbstractTrigger implements Schedulable, TriggerOut
 
             ConditionContext currentConditionContext = this.conditionContext(conditionContext, currentOutput.get());
 
+            if (!currentConditionContext.getVariables().containsKey("trigger")) {
+                currentConditionContext = currentConditionContext.withVariables(
+                    ImmutableMap.<String, Object>builder()
+                        .putAll(currentConditionContext.getVariables())
+                        .put("trigger", currentOutput.get().toMap())
+                        .build()
+                );
+            }
+
             boolean conditionResults = this.validateScheduleCondition(currentConditionContext);
             if (conditionResults) {
                 return currentDate;
             }
 
-            toTestDate = currentDate.get();
+            toTestDate = next
+                ? currentDate.get().plusSeconds(1)
+                : currentDate.get().minusSeconds(1);
         }
 
         return Optional.empty();
@@ -589,7 +597,7 @@ public class Schedule extends AbstractTrigger implements Schedulable, TriggerOut
         }
 
         while (
-            (output.getDate().getYear() < ZonedDateTime.now().getYear() + 10) ||
+            (output.getDate().getYear() < ZonedDateTime.now().getYear() + 10) &&
                 (output.getDate().getYear() > ZonedDateTime.now().getYear() - 10)
         ) {
             if (output.getDate().plus(this.lateMaximumDelay).compareTo(ZonedDateTime.now()) < 0) {
@@ -606,8 +614,17 @@ public class Schedule extends AbstractTrigger implements Schedulable, TriggerOut
     }
 
     private boolean validateScheduleCondition(ConditionContext conditionContext) throws InternalException {
-        if (conditions != null) {
-            ConditionService conditionService = ((DefaultRunContext)conditionContext.getRunContext()).getApplicationContext().getBean(ConditionService.class);
+        if (!conditionContext.getVariables().containsKey("trigger") && conditionContext.getVariables().containsKey("schedule")) {
+            conditionContext = conditionContext.withVariables(
+                ImmutableMap.<String, Object>builder()
+                    .putAll(conditionContext.getVariables())
+                    .put("trigger", conditionContext.getVariables().get("schedule"))
+                    .build()
+            );
+        }
+
+        if (conditions != null && !conditions.isEmpty()) {
+            ConditionService conditionService = ((DefaultRunContext) conditionContext.getRunContext()).getApplicationContext().getBean(ConditionService.class);
             return conditionService.isValid(
                 conditions.stream().filter(c -> c instanceof ScheduleCondition).map(c -> (ScheduleCondition) c).toList(),
                 conditionContext
