@@ -63,7 +63,6 @@
                             :disabled="!flowCanBeExecuted || hasBlockingChecks()"
                             :class="{'flow-run-trigger-button': true, 'onboarding-glow': coreStore.guidedProperties.tourStarted}"
                             type="primary"
-                            nativeType="submit"
                             @click.prevent="onSubmit($refs.form); executeClicked = true;"
                         >
                             {{ $t(buttonText) }}
@@ -172,24 +171,20 @@
                 return this.getExecutionLabels().length > 0;
             },
             fillInputsFromExecution(){
-                // Add all labels except the one from flow to prevent duplicates
                 const toIgnore = this.miscStore.configs?.hiddenLabelsPrefixes || [];
                 this.executionLabels = this.getExecutionLabels().filter(item => !toIgnore.some(prefix => item.key.startsWith(prefix)));
-
-                if (!this.flow.inputs) {
-                    return;
-                }
-
-                const nonEmptyInputNames = Object.keys(this.execution.inputs);
-                this.flow.inputs
-                    .filter(input => nonEmptyInputNames.includes(input.id))
-                    .forEach(input => {
-                        let value = this.execution.inputs[input.id];
-                        this.inputs[input.id] = Inputs.normalize(input.type, value);
-                    });
+                if (!this.flow?.inputs) return;
+                this.flow.inputs.forEach(input => {
+                    const value = this.execution.inputs?.[input.id] ?? input.default ?? "";
+                    this.inputs[input.id] = Inputs.normalize(input.type, value);
+                });
             },
             onSubmit(formRef) {
-                if (formRef && this.flowCanBeExecuted) {
+                if (!formRef) {
+                    console.warn("FlowRun: form ref not ready yet");
+                    return;
+                }
+                if (this.flowCanBeExecuted) {
                     this.checks = [];
                     this.executeClicked = false;
                     this.coreStore.message = null;
@@ -197,6 +192,11 @@
                         if (!valid) {
                             return false;
                         }
+                        this.flow.inputs?.forEach(input => {
+                            if (this.inputs[input.id] === undefined) {
+                                this.inputs[input.id] = input.default ?? "";
+                            }
+                        });
 
                         if (this.replaySubmit) {
                             this.replaySubmit({
@@ -222,8 +222,11 @@
                                         .filter(label => label.key && label.value)
                                         .map(label => `${label.key}:${label.value}`)
                                 )],
-                                scheduleDate: this.$moment(this.scheduleDate).tz(localStorage.getItem(storageKeys.TIMEZONE_STORAGE_KEY) ?? moment.tz.guess()).toISOString(true),
-                                nextStep: true,
+                                scheduleDate: this.scheduleDate
+                                    ? this.$moment(this.scheduleDate)
+                                        .tz(localStorage.getItem(storageKeys.TIMEZONE_STORAGE_KEY) ?? moment.tz.guess())
+                                        .toISOString(true)
+                                    : undefined,
                             });
                         }
                         this.executeClicked = true;
