@@ -957,4 +957,19 @@ public class ExecutionService {
 
         return trigger.resetExecution(flowWithDefaults, execution, conditionContext);
     }
+
+    public List<ResolvedTaskRun> resolveTaskRuns(Flow flow, List<TaskRun> taskRuns) throws InternalException {
+    return taskRuns.stream()
+        .map(throwFunction((TaskRun taskRun) -> {  
+            Task task = flow.findTaskByTaskId(taskRun.getTaskId());
+
+            ResolvedTask resolvedTask = ResolvedTask.of(task);
+
+            return ResolvedTaskRun.builder()
+                .taskRun(taskRun)
+                .resolvedTask(resolvedTask)
+                .build();
+        }))
+        .collect(Collectors.toList());
+    }
 }
