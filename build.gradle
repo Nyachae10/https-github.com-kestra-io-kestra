@@ -305,6 +305,28 @@ subprojects {subProj ->
             commonTestConfig(t)
         }
 
+        tasks.register('unitTest', Test) { Test t ->
+            description = 'Runs unit tests'
+            group = 'verification'
+
+            useJUnitPlatform {
+                excludeTags 'flaky', 'integration'
+            }
+
+            testClassesDirs = sourceSets.test.output.classesDirs
+            classpath = sourceSets.test.runtimeClasspath
+
+            reports {
+                junitXml.required = true
+                junitXml.outputPerTestCase = true
+                junitXml.mergeReruns = true
+                junitXml.includeSystemErrLog = true
+                junitXml.outputLocation = layout.buildDirectory.dir("test-results/test")
+            }
+
+            commonTestConfig(t)
+        }
+
         tasks.register('flakyTest', Test) { Test t ->
             group = 'verification'
             description = 'Runs tests tagged @Flaky but does not fail the build.'
@@ -321,17 +343,17 @@ subprojects {subProj ->
                 junitXml.outputLocation = layout.buildDirectory.dir("test-results/flakyTest")
             }
             commonTestConfig(t)
-            // Ensure flaky tests run after integration tests, even when Gradle is run with --parallel
-            mustRunAfter(tasks.named('integrationTest'))
+            // Ensure flaky tests run after test, even when Gradle is run with --parallel
+            mustRunAfter(tasks.named('test'))
         }
 
-        // Unit test task (default)
+        // test task (default)
         tasks.named('test', Test) { Test t ->
             group = 'verification'
             description = 'Runs unit tests.'
 
             useJUnitPlatform {
-                excludeTags 'flaky', 'integration'
+                excludeTags 'flaky'
             }
             reports {
                 junitXml.required = true
@@ -354,7 +376,6 @@ subprojects {subProj ->
         tasks.named('check') {
             // this task will aggregate test tasks results, and fail is there was any error
             dependsOn(tasks.named('test'))// default behaviour
-            dependsOn(tasks.named('integrationTest'))
             dependsOn(tasks.named('flakyTest'))
 
             doLast {
