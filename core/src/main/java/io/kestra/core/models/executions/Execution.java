@@ -943,17 +943,17 @@ public class Execution implements DeletedInterface, TenantInterface {
             .filter(taskRun -> taskRun.getOutputs() != null)
             .collect(Collectors.groupingBy(taskRun -> taskRun.getTaskId()))
             .forEach((taskId, taskRuns) -> {
-                Map<String, Object> taskOutputs = new HashMap<>();
+                Map<String, Object> taskOutputs = new LinkedHashMap<>();
                 for (TaskRun current : taskRuns) {
                     if (!MapUtils.isEmpty(current.getOutputs())) {
                         if (current.getIteration() != null) {
-                            Map<String, Object> merged = MapUtils.merge(taskOutputs, outputs(current, byIds));
+                            Map<String, Object> merged = MapUtils.mergeOrdered(taskOutputs, outputs(current, byIds));
                             // If one of two of the map is null in the merge() method, we just return the other
                             // And if the not null map is a Variables (= read only), we cast it back to a simple
                             // hashmap to avoid taskOutputs becoming read-only
                             // i.e this happen in nested loopUntil tasks
                             if (merged instanceof Variables) {
-                                merged = new HashMap<>(merged);
+                                merged = new LinkedHashMap<>(merged);
                             }
                             taskOutputs = merged;
                         } else {
@@ -977,15 +977,15 @@ public class Execution implements DeletedInterface, TenantInterface {
             if (taskRun.getValue() == null) {
                 return taskRun.getOutputs();
             } else {
-                return Map.of(taskRun.getValue(), taskRun.getOutputs());
+                return Map.of(taskRun.getValue(),taskRun.getOutputs());
             }
         }
 
-        Map<String, Object> result = HashMap.newHashMap(1);
+        Map<String, Object> result = LinkedHashMap.newLinkedHashMap(1);
         Map<String, Object> current = result;
 
         for (TaskRun t : parents) {
-            HashMap<String, Object> item = HashMap.newHashMap(1);
+            HashMap<String, Object> item = LinkedHashMap.newLinkedHashMap(1);
             current.put(t.getValue(), item);
             current = item;
         }
