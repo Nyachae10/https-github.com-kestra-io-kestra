@@ -6,13 +6,17 @@ import io.micronaut.context.ApplicationContext;
 import java.util.List;
 import java.util.Objects;
 
-class AclCheckerImpl implements AclChecker {
+public class AclCheckerImpl implements AclChecker {
     private final NamespaceService namespaceService;
     private final RunContext.FlowInfo flowInfo;
 
-    AclCheckerImpl(ApplicationContext applicationContext, RunContext.FlowInfo flowInfo) {
-        this.namespaceService = applicationContext.getBean(NamespaceService.class);
+    public AclCheckerImpl(NamespaceService namespaceService, RunContext.FlowInfo flowInfo) {
+        this.namespaceService = namespaceService;
         this.flowInfo = flowInfo;
+    }
+
+    AclCheckerImpl(ApplicationContext applicationContext, RunContext.FlowInfo flowInfo) {
+        this(applicationContext.getBean(NamespaceService.class), flowInfo);
     }
 
     @Override

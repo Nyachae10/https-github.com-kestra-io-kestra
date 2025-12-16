@@ -1,6 +1,7 @@
 package io.kestra.core.models.assets;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.kestra.core.models.DeletedInterface;
@@ -37,6 +38,7 @@ public abstract class Asset implements HasUID, DeletedInterface, Plugin {
     protected String id;
 
     @NotBlank
+    @JsonProperty("assetType")
     protected String type;
 
     protected String displayName;
