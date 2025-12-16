@@ -1,13 +1,16 @@
 package io.kestra.assets.assets;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.assets.*;
 import io.kestra.core.serializers.JacksonMapper;
 import io.kestra.core.utils.TestsUtils;
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@MicronautTest
 public class AssetTest {
     @Test
     void custom() throws JsonProcessingException {
@@ -215,5 +218,51 @@ public class AssetTest {
         assertThat(tableAsset.getSchema()).isEqualTo(schema);
         assertThat(tableAsset.getName()).isEqualTo(name);
         assertThat(tableAsset.getMetadata().get(metadataKey)).isEqualTo(metadataValue);
+    }
+
+    @Test
+    void vm() throws JsonProcessingException {
+        String namespace = TestsUtils.randomNamespace();
+        String id = TestsUtils.randomString();
+        String displayName = "My VM";
+        String description = "This is my vm";
+        String provider = "aws";
+        String region = "us-east-1";
+        String state = "running";
+        String metadataKey = "owner";
+        String metadataValue = "vm-team";
+        Asset asset = JacksonMapper.ofYaml().readValue("""
+            namespace: %s
+            id: %s
+            type: %s
+            displayName: %s
+            description: %s
+            provider: %s
+            region: %s
+            state: %s
+            metadata:
+                %s: %s""".formatted(
+            namespace,
+            id,
+            VmAsset.ASSET_TYPE,
+            displayName,
+            description,
+            provider,
+            region,
+            state,
+            metadataKey,
+            metadataValue
+        ), Asset.class);
+
+        assertThat(asset).isInstanceOf(VmAsset.class);
+        VmAsset vmAsset = (VmAsset) asset;
+        assertThat(vmAsset.getNamespace()).isEqualTo(namespace);
+        assertThat(vmAsset.getId()).isEqualTo(id);
+        assertThat(vmAsset.getDisplayName()).isEqualTo(displayName);
+        assertThat(vmAsset.getDescription()).isEqualTo(description);
+        assertThat(vmAsset.getProvider()).isEqualTo(provider);
+        assertThat(vmAsset.getRegion()).isEqualTo(region);
+        assertThat(vmAsset.getState()).isEqualTo(state);
+        assertThat(vmAsset.getMetadata().get(metadataKey)).isEqualTo(metadataValue);
     }
 }

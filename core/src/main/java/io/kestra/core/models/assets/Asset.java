@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.kestra.core.models.DeletedInterface;
 import io.kestra.core.models.HasUID;
+import io.kestra.core.models.Plugin;
 import io.kestra.core.utils.IdUtils;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.annotation.Nullable;
@@ -12,21 +13,16 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
 import java.util.*;
 
-@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type", visible = true, include = JsonTypeInfo.As.EXISTING_PROPERTY, defaultImpl = CustomAsset.class)
-@JsonSubTypes({
-    @JsonSubTypes.Type(value = TableAsset.class, name = TableAsset.ASSET_TYPE),
-    @JsonSubTypes.Type(value = FileAsset.class, name = FileAsset.ASSET_TYPE),
-    @JsonSubTypes.Type(value = DatasetAsset.class, name = DatasetAsset.ASSET_TYPE),
-    @JsonSubTypes.Type(value = ExternalAsset.class, name = ExternalAsset.ASSET_TYPE)
-})
 @Getter
 @Setter
-public abstract class Asset implements HasUID, DeletedInterface {
+@NoArgsConstructor
+public abstract class Asset implements HasUID, DeletedInterface, Plugin {
     @Hidden
     @Pattern(regexp = "^[a-z0-9][a-z0-9_-]*")
     protected String tenantId;
@@ -38,10 +34,10 @@ public abstract class Asset implements HasUID, DeletedInterface {
     @NotBlank
     @Pattern(regexp = "^[a-zA-Z0-9][a-zA-Z0-9._-]*")
     @Size(min = 1, max = 150)
-    protected final String id;
+    protected String id;
 
     @NotBlank
-    protected final String type;
+    protected String type;
 
     protected String displayName;
 

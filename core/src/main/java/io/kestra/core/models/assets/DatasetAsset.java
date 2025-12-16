@@ -1,12 +1,16 @@
 package io.kestra.core.models.assets;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import io.kestra.core.models.annotations.Plugin;
 import lombok.Builder;
+import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
+@NoArgsConstructor
+@Plugin(aliases = DatasetAsset.ASSET_TYPE)
 public class DatasetAsset extends Asset {
     public static final String ASSET_TYPE = "DATASET";
 

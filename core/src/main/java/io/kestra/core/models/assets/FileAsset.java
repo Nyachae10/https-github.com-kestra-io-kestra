@@ -1,12 +1,16 @@
 package io.kestra.core.models.assets;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import io.kestra.core.models.annotations.Plugin;
 import lombok.Builder;
+import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
+@NoArgsConstructor
+@Plugin(aliases = FileAsset.ASSET_TYPE)
 public class FileAsset extends Asset {
     public static final String ASSET_TYPE = "FILE";
 
