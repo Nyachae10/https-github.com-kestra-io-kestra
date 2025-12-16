@@ -24,6 +24,28 @@ interface Blueprint {
     [key: string]: any;
 }
 
+export interface TemplateArgument {
+    id: string,
+    displayName: string,
+    type: string,
+    itemType?: string,
+    required: boolean,
+    defaults?: any
+}
+export interface FlowBlueprint {
+    id: string,
+    title: string,
+    description: string,
+    includedTasks?: string[],
+    tags?: string[],
+    source: string,
+    publishedAt?: string,
+    template?: {
+        source:string,
+        templateArguments: Record<string, TemplateArgument>
+    }
+}
+
 const API_URL = "https://api.kestra.io/v1";
 const VALIDATE = {validateStatus: (status: number) => status === 200 || status === 401};
 
@@ -95,6 +117,75 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
         return response.data;
     };
 
+    const getFlowBlueprint = async (id: string): Promise<FlowBlueprint> => {
+        const url = `${apiUrl()}/blueprints/flow/${id}`;
+
+        const response = await axios.get(url);
+
+        if (response.data?.id) {
+            trackBlueprintSelection(response.data.id);
+        }
+
+        blueprint.value = response.data;
+        return response.data;
+    };
+
+    const createFlowBlueprint = async (toCreate: {source: string, title: string, description: string, tags: string[]}): Promise<FlowBlueprint> => {
+        const url = `${apiUrl()}/blueprints/flows`;
+        const body = {
+            ...toCreate
+        }
+        const response = await axios.post(url, body);
+
+        return response.data;
+    };
+
+    const updateFlowBlueprint = async (id: string, toUpdate: {source: string, title: string, description: string, tags: string[]}) :Promise<FlowBlueprint> => {
+        const url = `${apiUrl()}/blueprints/flows/${id}`;
+        const body = {
+            ...toUpdate
+        }
+        const response = await axios.put(url, body);
+
+        return response.data;
+    };
+
+    const deleteFlowBlueprint = async (idToDelete: string) => {
+        const url = `${apiUrl()}/blueprints/flows/${idToDelete}`;
+        await axios.delete(url);
+    };
+
+    const useFlowBlueprintTemplate = async (id: string, inputs: Record<string, object>): Promise<{generatedFlowSource: string}> => {
+        const url = `${apiUrl()}/blueprints/flows/${id}/use-template`;
+        const body = {
+            templateArgumentsInputs: inputs
+        }
+        const response = await axios.post(url, body);
+
+        return response.data;
+    }
+
+    const previewTemplatedBlueprint = async (source: string) => {
+        const url = `${apiUrl()}/blueprints/custom/preview`;
+        const body = {
+            flowBlueprintTemplateSource: source
+        }
+        const response = await axios.post(url, body);
+
+        return response.data;
+    };
+
+    const simulateUseInternalTemplatedBlueprints = async (source: string, inputs: Record<string, object>) => {
+        const url = `${apiUrl()}/blueprints/custom/simulate-use`;
+        const body = {
+            flowBlueprintTemplateSource: source,
+            templateArgumentsInputs: inputs
+        }
+        const response = await axios.post(url, body);
+
+        return response.data;
+    }
+
     return {
         blueprint,
         blueprints,
@@ -106,5 +197,12 @@ export const useBlueprintsStore = defineStore("blueprints", () => {
         getBlueprintSource,
         getBlueprintGraph,
         getBlueprintTags,
+        useFlowBlueprintTemplate,
+        previewTemplatedBlueprint,
+        simulateUseInternalTemplatedBlueprints,
+        getFlowBlueprint,
+        createFlowBlueprint,
+        updateFlowBlueprint,
+        deleteFlowBlueprint,
     };
 });
