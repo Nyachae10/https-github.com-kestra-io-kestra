@@ -280,18 +280,22 @@
                 </template>
             </DataTable>
         </div>
-        <el-dialog v-model="showRunModal" destroyOnClose :appendToBody="true" width="70%">
+        <el-dialog
+            v-model="showRunModal"
+            destroyOnClose
+            :appendToBody="true"
+            width="70%"
+        >
             <template #header>
-                <span v-if="selectedFlow">{{ selectedFlow.namespace }}.{{ selectedFlow.id }}</span>
+                <span v-if="selectedFlow">
+                    {{ selectedFlow.namespace }}.{{ selectedFlow.id }}
+                </span>
             </template>
-
-            <FlowRun v-if="showRunModal && executionsStore.flow" :redirect="false" @execution-trigger="showRunModal = false" />
-
-            <template #footer>
-                <el-button @click="showRunModal = false">
-                    {{ t('close') }}
-                </el-button>
-            </template>
+            <FlowRun
+                v-if="showRunModal && executionsStore.flow"
+                :redirect="false"
+                @execution-trigger="showRunModal = false"
+            />
         </el-dialog>
     </section>
 </template>
